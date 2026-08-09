@@ -1,0 +1,969 @@
+--==================================================
+-- ASC - ANIMATION DETECTOR
+-- UI BASEADA NO RECONVERSORUI
+--==================================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+local KEY = "AlreadyPro"
+
+--==================================================
+-- CLEAN OLD GUI
+--==================================================
+
+pcall(function()
+	local old = Player:WaitForChild("PlayerGui"):FindFirstChild("ASC")
+	if old then
+		old:Destroy()
+	end
+end)
+
+pcall(function()
+	if gethui then
+		local old = gethui():FindFirstChild("ASC")
+		if old then
+			old:Destroy()
+		end
+	end
+end)
+
+--==================================================
+-- GUI
+--==================================================
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "ASC"
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.ResetOnSpawn = false
+
+pcall(function()
+	if gethui then
+		Gui.Parent = gethui()
+	else
+		Gui.Parent = Player:WaitForChild("PlayerGui")
+	end
+end)
+
+if not Gui.Parent then
+	Gui.Parent = Player:WaitForChild("PlayerGui")
+end
+
+--==================================================
+-- FUNCTIONS
+--==================================================
+
+local function Corner(object, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 8)
+	c.Parent = object
+	return c
+end
+
+local function Gradient(object, colors, rotation)
+	local g = Instance.new("UIGradient")
+	g.Rotation = rotation or 90
+	g.Color = colors
+	g.Parent = object
+	return g
+end
+
+local function Label(parent, text, size, position, textSize, font)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.BorderSizePixel = 0
+	l.Text = text
+	l.TextColor3 = Color3.fromRGB(255, 255, 255)
+	l.TextSize = textSize or 14
+	l.Font = font or Enum.Font.Ubuntu
+	l.Size = size
+	l.Position = position
+	l.Parent = parent
+	return l
+end
+
+local function Stroke(object, color, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Transparency = transparency or 0
+	s.Parent = object
+	return s
+end
+
+--==================================================
+-- KEY WINDOW
+--==================================================
+
+local KeyWindow = Instance.new("Frame")
+KeyWindow.Name = "KeyWindow"
+KeyWindow.Size = UDim2.new(0, 359, 0, 260)
+KeyWindow.Position = UDim2.new(0.5, -179, 0.5, -130)
+KeyWindow.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+KeyWindow.BorderSizePixel = 0
+KeyWindow.Parent = Gui
+
+Corner(KeyWindow, 8)
+
+Gradient(
+	KeyWindow,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 16, 16)),
+		ColorSequenceKeypoint.new(0.535, Color3.fromRGB(32, 32, 32)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 16, 16))
+	}),
+	75
+)
+
+local KeyTitle = Label(
+	KeyWindow,
+	"ASC",
+	UDim2.new(0, 120, 0, 22),
+	UDim2.new(0.335, 0, 0.13, 0),
+	19
+)
+
+local Version = Label(
+	KeyWindow,
+	"version 1.0.0",
+	UDim2.new(0, 130, 0, 18),
+	UDim2.new(0.32, 0, 0.21, 0),
+	17
+)
+
+Version.TextTransparency = 0.5
+
+local KeyInput = Instance.new("TextBox")
+KeyInput.Name = "Input"
+KeyInput.Text = ""
+KeyInput.Size = UDim2.new(0, 236, 0, 50)
+KeyInput.Position = UDim2.new(0.17, 0, 0.35, 0)
+KeyInput.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+KeyInput.BackgroundTransparency = 0.5
+KeyInput.BorderSizePixel = 0
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.TextSize = 25
+KeyInput.Font = Enum.Font.TitilliumWeb
+KeyInput.TextWrapped = true
+KeyInput.PlaceholderText = "Key here..."
+KeyInput.PlaceholderColor3 = Color3.fromRGB(100, 100, 100)
+KeyInput.ClearTextOnFocus = false
+KeyInput.Parent = KeyWindow
+
+Corner(KeyInput, 8)
+
+local Enter = Instance.new("TextButton")
+Enter.Name = "Enter"
+Enter.Size = UDim2.new(0, 200, 0, 50)
+Enter.Position = UDim2.new(0.22, 0, 0.608, 0)
+Enter.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Enter.BorderSizePixel = 0
+Enter.Text = ""
+Enter.Parent = KeyWindow
+
+Corner(Enter, 8)
+
+Gradient(
+	Enter,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(151, 0, 0))
+	}),
+	90
+)
+
+Label(
+	Enter,
+	"ENTER",
+	UDim2.new(1, 0, 1, 0),
+	UDim2.new(),
+	19
+)
+
+--==================================================
+-- DRAG
+--==================================================
+
+local function MakeDraggable(bar, frame)
+	local dragging = false
+	local dragStart
+	local startPosition
+
+	bar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+
+			dragging = true
+			dragStart = input.Position
+			startPosition = frame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if not dragging then
+			return
+		end
+
+		if input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch then
+
+			local delta = input.Position - dragStart
+
+			frame.Position = UDim2.new(
+				startPosition.X.Scale,
+				startPosition.X.Offset + delta.X,
+				startPosition.Y.Scale,
+				startPosition.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+local KeyDrag = Instance.new("Frame")
+KeyDrag.Size = UDim2.new(1, 0, 0, 83)
+KeyDrag.BackgroundTransparency = 1
+KeyDrag.Active = true
+KeyDrag.Parent = KeyWindow
+
+MakeDraggable(KeyDrag, KeyWindow)
+
+--==================================================
+-- MAIN
+--==================================================
+
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.BorderSizePixel = 0
+Main.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Main.Size = UDim2.new(0, 524, 0, 316)
+Main.Position = UDim2.new(0.2973, 0, 0.30964, 0)
+Main.Visible = false
+Main.Parent = Gui
+
+Gradient(
+	Main,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 16, 16)),
+		ColorSequenceKeypoint.new(0.535, Color3.fromRGB(32, 32, 32)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 16, 16))
+	}),
+	75
+)
+
+Corner(Main, 8)
+
+--==================================================
+-- DRAG BAR
+--==================================================
+
+local DragBar = Instance.new("Frame")
+DragBar.Name = "DragBar"
+DragBar.Size = UDim2.new(0, 524, 0, 42)
+DragBar.BackgroundTransparency = 1
+DragBar.Active = true
+DragBar.Parent = Main
+
+--==================================================
+-- TITLE
+--==================================================
+
+local Title = Label(
+	DragBar,
+	"ASC",
+	UDim2.new(0, 40, 0, 20),
+	UDim2.new(0.01979, 0, 0.27747, 0),
+	19
+)
+
+--==================================================
+-- VERSION
+--==================================================
+
+local MainVersion = Label(
+	DragBar,
+	"version 1.0.0",
+	UDim2.new(0, 91, 0, 11),
+	UDim2.new(0.09613, 0, 0.37821, 0),
+	17
+)
+
+MainVersion.TextTransparency = 0.5
+
+Gradient(
+	MainVersion,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(182, 182, 182))
+	}),
+	90
+)
+
+Gradient(
+	Title,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(182, 182, 182))
+	}),
+	90
+)
+
+--==================================================
+-- TOP ICONS
+--==================================================
+
+local SettingsButton = Instance.new("ImageButton")
+SettingsButton.Name = "Settings"
+SettingsButton.BorderSizePixel = 0
+SettingsButton.BackgroundTransparency = 1
+SettingsButton.ScaleType = Enum.ScaleType.Fit
+SettingsButton.Image = "rbxassetid://123802788977158"
+SettingsButton.Size = UDim2.new(0, 23, 0, 24)
+SettingsButton.Position = UDim2.new(0.8416, 0, 0.2619, 0)
+SettingsButton.Parent = DragBar
+
+local MinimizeButton = Instance.new("ImageButton")
+MinimizeButton.Name = "MinimizeGUI"
+MinimizeButton.BorderSizePixel = 0
+MinimizeButton.BackgroundTransparency = 1
+MinimizeButton.ScaleType = Enum.ScaleType.Fit
+MinimizeButton.Image = "rbxassetid://92702656089277"
+MinimizeButton.Size = UDim2.new(0, 23, 0, 24)
+MinimizeButton.Position = UDim2.new(0.8855, 0, 0.2619, 0)
+MinimizeButton.Parent = DragBar
+
+local DeleteButton = Instance.new("ImageButton")
+DeleteButton.Name = "DeleteGUI"
+DeleteButton.BorderSizePixel = 0
+DeleteButton.BackgroundTransparency = 1
+DeleteButton.ScaleType = Enum.ScaleType.Fit
+DeleteButton.Image = "rbxassetid://119058583962559"
+DeleteButton.Size = UDim2.new(0, 23, 0, 24)
+DeleteButton.Position = UDim2.new(0.92939, 0, 0.2619, 0)
+DeleteButton.Parent = DragBar
+
+MakeDraggable(DragBar, Main)
+
+--==================================================
+-- IDS CONTAINER (SCROLLING FRAME)
+--==================================================
+
+local IDS = Instance.new("ScrollingFrame")
+IDS.Name = "IDS"
+IDS.BorderSizePixel = 0
+IDS.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+IDS.Size = UDim2.new(0, 500, 0, 241)
+IDS.Position = UDim2.new(0.01908, 0, 0.15823, 0)
+IDS.BackgroundTransparency = 0.5
+IDS.ScrollBarThickness = 4
+IDS.ScrollBarImageColor3 = Color3.fromRGB(100, 100, 100)
+IDS.CanvasSize = UDim2.new(0, 0, 0, 0)
+IDS.Parent = Main
+
+Corner(IDS, 8)
+local IDSStroke = Stroke(IDS, Color3.fromRGB(53, 53, 53))
+IDSStroke.Thickness = 0
+IDSStroke.Transparency = 1
+
+local IDSLayout = Instance.new("UIListLayout")
+IDSLayout.SortOrder = Enum.SortOrder.LayoutOrder
+IDSLayout.Padding = UDim.new(0, 5)
+IDSLayout.Parent = IDS
+
+IDSLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	IDS.CanvasSize = UDim2.new(0, 0, 0, IDSLayout.AbsoluteContentSize.Y + 10)
+end)
+
+local IDSPadding = Instance.new("UIPadding")
+IDSPadding.PaddingTop = UDim.new(0, 5)
+IDSPadding.PaddingRight = UDim.new(0, 5)
+IDSPadding.PaddingLeft = UDim.new(0, 5)
+IDSPadding.PaddingBottom = UDim.new(0, 5)
+IDSPadding.Parent = IDS
+
+--==================================================
+-- SETTINGS PANEL
+--==================================================
+
+local Settings = Instance.new("Frame")
+Settings.Name = "Settings"
+Settings.Visible = false
+Settings.BorderSizePixel = 0
+Settings.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Settings.Size = UDim2.new(0, 524, 0, 100)
+Settings.Position = UDim2.new(0, 0, -0.33861, 0)
+Settings.Parent = Main
+
+Gradient(
+	Settings,
+	ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 16, 16)),
+		ColorSequenceKeypoint.new(0.535, Color3.fromRGB(32, 32, 32)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 16, 16))
+	}),
+	75
+)
+
+Corner(Settings, 8)
+
+--==================================================
+-- SETTINGS BUTTON CREATOR
+--==================================================
+
+local function CreateSetting(name, text, width, x)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.BorderSizePixel = 0
+	button.Text = ""
+	button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	button.Size = UDim2.new(0, width, 0, 38)
+	button.Position = UDim2.new(x, 0, 0.09682, 0)
+	button.Parent = Settings
+
+	Corner(button, 8)
+
+	Gradient(
+		button,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(167, 167, 167)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 54, 54))
+		}),
+		90
+	)
+
+	local label = Label(
+		button,
+		text,
+		UDim2.new(1, -10, 0, 20),
+		UDim2.new(0, 5, 0.22419, 0),
+		15
+	)
+
+	return button
+end
+
+local ShowDefaultButton = CreateSetting(
+	"ShowDefaultAnimations",
+	"Show default animations",
+	177,
+	0.018
+)
+
+local ClearLogsButton = CreateSetting(
+	"AutomaticClearLogs",
+	"Automatically clear anim logs",
+	211,
+	0.36914
+)
+
+--==================================================
+-- SETTING STATES
+--==================================================
+
+local ShowDefault = true
+local ClearLogs = true
+
+local function UpdateSetting(button, state)
+	local gradient = button:FindFirstChildOfClass("UIGradient")
+
+	if state then
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(151, 0, 0))
+		})
+	else
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(167, 167, 167)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(54, 54, 54))
+		})
+	end
+end
+
+UpdateSetting(ShowDefaultButton, ShowDefault)
+UpdateSetting(ClearLogsButton, ClearLogs)
+
+ShowDefaultButton.MouseButton1Click:Connect(function()
+	ShowDefault = not ShowDefault
+	UpdateSetting(ShowDefaultButton, ShowDefault)
+end)
+
+ClearLogsButton.MouseButton1Click:Connect(function()
+	ClearLogs = not ClearLogs
+	UpdateSetting(ClearLogsButton, ClearLogs)
+end)
+
+--==================================================
+-- RESTORE BUTTON
+--==================================================
+
+local Restore = Instance.new("ImageButton")
+Restore.Name = "Restore"
+Restore.Size = UDim2.new(0, 48, 0, 48)
+Restore.Position = UDim2.new(0, 15, 0.5, -24)
+Restore.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Restore.BorderSizePixel = 0
+Restore.Visible = false
+Restore.Image = "rbxassetid://92702656089277"
+Restore.ScaleType = Enum.ScaleType.Fit
+Restore.Parent = Gui
+
+Corner(Restore, 10)
+
+--==================================================
+-- DETECTOR
+--==================================================
+
+local Cards = {}
+local CurrentTab = "Character"
+
+local function GetAnimationId(track)
+	if not track or not track.Animation then
+		return nil
+	end
+
+	local rawId = track.Animation.AnimationId
+
+	if not rawId or rawId == "" then
+		return nil
+	end
+
+	local cleanId = string.match(rawId, "%d+")
+	return cleanId or rawId
+end
+
+local function IsDefaultAnimation(track)
+	if not track or not track.Animation then
+		return false
+	end
+
+	local id = GetAnimationId(track)
+	local name = string.lower(track.Animation.Name or "")
+
+	-- 1. IDs oficiais de animações padrão do Roblox
+	local defaultIds = {
+		["180435571"] = true, ["180435792"] = true, ["180436148"] = true,
+		["180436334"] = true, ["180435320"] = true, ["180436038"] = true,
+		["182393478"] = true, ["182298264"] = true, ["182299898"] = true,
+		["507766388"] = true, ["507766666"] = true, ["507765644"] = true,
+		["507767968"] = true, ["507765000"] = true, ["507770238"] = true,
+		["507770677"] = true, ["507768375"] = true, ["507768033"] = true,
+		["1288414451"] = true, ["182435998"] = true
+	}
+
+	if id and defaultIds[tostring(id)] then
+		return true
+	end
+
+	-- 2. Checa se o objeto Animation vem de dentro do script Animate do personagem
+	local animObj = track.Animation
+	if animObj and animObj.Parent then
+		if animObj.Parent.Name == "Animate" or (animObj.Parent.Parent and animObj.Parent.Parent.Name == "Animate") then
+			return true
+		end
+	end
+
+	-- 3. Nomes específicos de animações de movimentação padrão do roblox
+	local defaults = {
+		"walk",
+		"run",
+		"jump",
+		"fall",
+		"idle",
+		"climb",
+		"swim",
+		"toolnone",
+		"toollunge",
+		"toolslash",
+		"wave",
+		"point",
+		"cheer",
+		"laugh",
+		"dance"
+	}
+
+	for _, v in ipairs(defaults) do
+		if string.find(name, v, 1, true) then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function GetOwner(model)
+	if not model then
+		return "Unknown"
+	end
+
+	local player = Players:GetPlayerFromCharacter(model)
+
+	if player then
+		return player.Name
+	end
+
+	return model.Name
+end
+
+local function CopyID(id)
+	local text = tostring(id)
+
+	if setclipboard then
+		pcall(function()
+			setclipboard(text)
+		end)
+	elseif toclipboard then
+		pcall(function()
+			toclipboard(text)
+		end)
+	end
+end
+
+--==================================================
+-- CARD
+--==================================================
+
+local function CreateCard(track, owner)
+	local id = GetAnimationId(track)
+
+	if not id then
+		return
+	end
+
+	if not ShowDefault and IsDefaultAnimation(track) then
+		return
+	end
+
+	local key = tostring(track)
+
+	if Cards[key] then
+		return
+	end
+
+	local Template = Instance.new("Frame")
+	Template.Name = "Template"
+	Template.Size = UDim2.new(1, -10, 0, 50)
+	Template.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	Template.BackgroundTransparency = 0.5
+	Template.BorderSizePixel = 0
+	Template.Parent = IDS
+
+	Corner(Template, 8)
+
+	-- Posições reorganizadas para distribuição proporcional
+	local ID = Label(
+		Template,
+		tostring(id),
+		UDim2.new(0, 105, 0, 37),
+		UDim2.new(0, 8, 0, 6),
+		18,
+		Enum.Font.TitilliumWeb
+	)
+
+	ID.TextXAlignment = Enum.TextXAlignment.Left
+	ID.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local Owner = Label(
+		Template,
+		owner,
+		UDim2.new(0, 85, 0, 37),
+		UDim2.new(0, 118, 0, 6),
+		18,
+		Enum.Font.TitilliumWeb
+	)
+
+	Owner.TextColor3 = Color3.fromRGB(182, 182, 182)
+	Owner.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local Name = Label(
+		Template,
+		track.Animation.Name,
+		UDim2.new(0, 85, 0, 37),
+		UDim2.new(0, 208, 0, 6),
+		18,
+		Enum.Font.TitilliumWeb
+	)
+
+	Name.TextColor3 = Color3.fromRGB(182, 182, 182)
+	Name.TextTruncate = Enum.TextTruncate.AtEnd
+
+	local Speed = Label(
+		Template,
+		string.format("%.2f", track.Speed),
+		UDim2.new(0, 45, 0, 37),
+		UDim2.new(0, 298, 0, 6),
+		18,
+		Enum.Font.TitilliumWeb
+	)
+
+	Speed.TextColor3 = Color3.fromRGB(182, 182, 182)
+
+	local Looped = Label(
+		Template,
+		track.Looped and "Yes" or "No",
+		UDim2.new(0, 45, 0, 37),
+		UDim2.new(0, 348, 0, 6),
+		18,
+		Enum.Font.TitilliumWeb
+	)
+
+	Looped.TextColor3 = Color3.fromRGB(182, 182, 182)
+
+	--==================================================
+	-- COPY
+	--==================================================
+
+	local Copy = Instance.new("TextButton")
+	Copy.Name = "Copy"
+	Copy.Size = UDim2.new(0, 75, 0, 37)
+	Copy.Position = UDim2.new(1, -80, 0, 6)
+	Copy.BorderSizePixel = 0
+	Copy.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	Copy.Text = ""
+	Copy.Parent = Template
+
+	Corner(Copy, 8)
+
+	Gradient(
+		Copy,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(151, 0, 0))
+		}),
+		90
+	)
+
+	local CopyText = Label(
+		Copy,
+		"COPY",
+		UDim2.new(1, 0, 1, 0),
+		UDim2.new(),
+		15
+	)
+
+	Copy.MouseButton1Click:Connect(function()
+		CopyID(id)
+
+		CopyText.Text = "COPIED"
+
+		task.delay(1, function()
+			if CopyText.Parent then
+				CopyText.Text = "COPY"
+			end
+		end)
+	end)
+
+	Cards[key] = {
+		Frame = Template,
+		Track = track,
+		ID = ID,
+		Owner = Owner,
+		Name = Name,
+		Speed = Speed,
+		Looped = Looped
+	}
+end
+
+--==================================================
+-- UPDATE
+--==================================================
+
+local function UpdateCards()
+	for key, data in pairs(Cards) do
+		local track = data.Track
+
+		if not track then
+			if data.Frame then
+				data.Frame:Destroy()
+			end
+
+			Cards[key] = nil
+			continue
+		end
+
+		if not track.IsPlaying and ClearLogs then
+			if data.Frame then
+				data.Frame:Destroy()
+			end
+
+			Cards[key] = nil
+			continue
+		end
+
+		data.Speed.Text = string.format("%.2f", track.Speed)
+		data.Looped.Text = track.Looped and "Yes" or "No"
+	end
+end
+
+--==================================================
+-- CHARACTER
+--==================================================
+
+local function GetCharacterAnimator()
+	local character = Player.Character
+
+	if not character then
+		return nil
+	end
+
+	return character:FindFirstChildWhichIsA("Animator", true)
+end
+
+local function ScanCharacter()
+	local animator = GetCharacterAnimator()
+
+	if not animator then
+		return
+	end
+
+	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+		CreateCard(track, Player.Name)
+	end
+end
+
+--==================================================
+-- WORKSPACE
+--==================================================
+
+local function ScanWorkspace()
+	for _, object in ipairs(workspace:GetDescendants()) do
+		if object:IsA("Animator") then
+			local model = object:FindFirstAncestorOfClass("Model")
+
+			for _, track in ipairs(object:GetPlayingAnimationTracks()) do
+				CreateCard(track, GetOwner(model))
+			end
+		end
+	end
+end
+
+--==================================================
+-- ANIMATION EVENTS
+--==================================================
+
+local Connected = {}
+
+local function ConnectAnimator(animator)
+	if Connected[animator] then
+		return
+	end
+
+	Connected[animator] = true
+
+	animator.AnimationPlayed:Connect(function(track)
+		local model = animator:FindFirstAncestorOfClass("Model")
+
+		if CurrentTab == "Character" then
+			if animator == GetCharacterAnimator() then
+				CreateCard(track, Player.Name)
+			end
+		else
+			CreateCard(track, GetOwner(model))
+		end
+	end)
+end
+
+for _, object in ipairs(workspace:GetDescendants()) do
+	if object:IsA("Animator") then
+		ConnectAnimator(object)
+	end
+end
+
+workspace.DescendantAdded:Connect(function(object)
+	if object:IsA("Animator") then
+		ConnectAnimator(object)
+	end
+end)
+
+Player.CharacterAdded:Connect(function(character)
+	task.wait(1)
+
+	local animator = character:FindFirstChildWhichIsA("Animator", true)
+
+	if animator then
+		ConnectAnimator(animator)
+	end
+end)
+
+--==================================================
+-- SETTINGS
+--==================================================
+
+SettingsButton.MouseButton1Click:Connect(function()
+	Settings.Visible = not Settings.Visible
+end)
+
+--==================================================
+-- MINIMIZE
+--==================================================
+
+MinimizeButton.MouseButton1Click:Connect(function()
+	Main.Visible = false
+	Restore.Visible = true
+	Settings.Visible = false
+end)
+
+Restore.MouseButton1Click:Connect(function()
+	Main.Visible = true
+	Restore.Visible = false
+end)
+
+--==================================================
+-- DELETE
+--==================================================
+
+DeleteButton.MouseButton1Click:Connect(function()
+	Gui:Destroy()
+end)
+
+--==================================================
+-- LOOP
+--==================================================
+
+task.spawn(function()
+	while Gui.Parent do
+		if Main.Visible then
+			if CurrentTab == "Character" then
+				ScanCharacter()
+			else
+				ScanWorkspace()
+			end
+
+			UpdateCards()
+		end
+
+		task.wait(0.25)
+	end
+end)
+
+--==================================================
+-- KEY
+--==================================================
+
+local function CheckKey()
+	if KeyInput.Text == KEY then
+		KeyWindow.Visible = false
+		Main.Visible = true
+	else
+		KeyInput.Text = ""
+		KeyInput.PlaceholderText = "Wrong key..."
+
+		task.delay(1, function()
+			if KeyInput.Parent then
+				KeyInput.PlaceholderText = "Key here..."
+			end
+		end)
+	end
+end
+
+Enter.MouseButton1Click:Connect(CheckKey)
+
+KeyInput.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		CheckKey()
+	end
+end)
